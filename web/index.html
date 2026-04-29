@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>An Phước MS - Quản lý Nhân sự Đan Viện</title>
+    <!-- CSS Framework (Offline 100%) -->
+    <link rel="stylesheet" href="css/style.css">
+    <!-- Vue 3 (Local) -->
+    <script src="libs/vue.global.js"></script>
+    <!-- Eel -->
+    <script src="/eel.js"></script>
+</head>
+
+<body class="bg-gradient-to-br from-slate-50 to-slate-100 min-h-screen">
+    <div id="app">
+        <div class="flex h-screen overflow-hidden">
+            <!-- Sidebar -->
+            <aside class="w-64 glass-dark text-white flex flex-col shadow-2xl z-20">
+                <div class="p-6 border-b border-slate-700">
+                    <h1 class="text-xl font-bold tracking-tight flex items-center gap-2">
+                        ✝️
+                        AN PHƯỚC MS
+                    </h1>
+                    <p class="text-xs text-slate-400 mt-1">Quản lý Nhân sự Đan Viện</p>
+                </div>
+
+                <nav class="flex-1 py-6 px-4 space-y-2">
+                    <button @click="currentView = 'list'"
+                        :class="{'bg-white/10 text-white': currentView === 'list', 'text-slate-400 hover:text-white hover:bg-white/5': currentView !== 'list'}"
+                        class="w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 font-medium">
+                        👥
+                        Danh sách nhân sự
+                    </button>
+                    <button @click="resetForm(); currentView = 'add'"
+                        :class="{'bg-white/10 text-white': currentView === 'add', 'text-slate-400 hover:text-white hover:bg-white/5': currentView !== 'add'}"
+                        class="w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 font-medium">
+                        ➕👤
+                        Thêm nhân sự
+                    </button>
+                    <button @click="currentView = 'reminders'"
+                        :class="{'bg-white/10 text-white': currentView === 'reminders', 'text-slate-400 hover:text-white hover:bg-white/5': currentView !== 'reminders'}"
+                        class="w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 font-medium">
+                        🎂
+                        Nhắc nhở sự kiện
+                    </button>
+
+                    <!-- Statistics -->
+                    <div v-if="currentView === 'list'" class="mt-6 pt-4 border-t border-slate-700">
+                        <p class="text-xs text-slate-400 mb-3 px-1">Thống kê</p>
+                        <div class="space-y-1">
+                            <div v-for="cv in chucVuList" :key="cv"
+                                class="flex items-center justify-between px-3 py-2 rounded-lg text-sm hover:bg-white/5 transition-colors">
+                                <span class="text-slate-400">{{ cv }}</span>
+                                <span class="font-medium" :class="getChucVuTextClass(cv)">{{ countByChucVu(cv) }}</span>
+                            </div>
+                            <div class="flex items-center justify-between px-3 py-2 rounded-lg text-sm bg-white/5">
+                                <span class="text-slate-400">Tổng số</span>
+                                <span class="font-medium text-indigo-400">{{ nhanSuList.length }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </nav>
+
+                <div class="p-4 border-t border-slate-700">
+                    <div class="flex items-center justify-between text-sm text-slate-400">
+                        <span>Giao diện</span>
+                        <button @click="toggleTheme" class="hover:text-white transition-colors">
+                            ☀️
+                        </button>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Main Content -->
+            <main class="flex-1 overflow-hidden flex flex-col">
+                <!-- Header -->
+                <header class="glass border-b border-slate-200 px-8 py-5 flex items-center justify-between z-10">
+                    <h2 class="text-2xl font-bold text-slate-800">
+                        {{ currentView === 'list' ? 'Danh sách Nhân sự' : currentView === 'add' ? 'Thêm Nhân sự Mới' :
+                        'Nhắc nhở Sự kiện' }}
+                    </h2>
+                    <div class="flex items-center gap-4">
+                        <div v-if="currentView === 'list'" class="relative">
+                            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">🔍</span>
+                            <input v-model="searchQuery" @input="debounceSearch" type="text" placeholder="Tìm kiếm..."
+                                class="pl-10 pr-4 py-2 rounded-lg border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all w-64">
+                        </div>
+                        <select v-if="currentView === 'list'" v-model="chucVuFilter"
+                            class="px-4 py-2 rounded-lg border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none bg-white cursor-pointer">
+                            <option value="">Tất cả chức vụ</option>
+                            <option v-for="cv in chucVuList" :key="cv" :value="cv">{{ cv }}</option>
+                        </select>
+                        <button v-if="currentView === 'list'" @click="refreshData" :class="{'animate-spin': isLoading}"
+                            class="p-2 rounded-lg hover:bg-slate-100 transition-colors">
+                            🔄
+                        </button>
+                    </div>
+                </header>
+
+                <!-- Content Area with Transition -->
+                <div class="flex-1 overflow-auto p-8">
+                    <transition name="slide" mode="out-in">
+                        <!-- List View -->
+                        <div v-if="currentView === 'list'" key="list" class="space-y-6">
+                            <!-- Data Table -->
+                            <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                                <div class="overflow-x-auto">
+                                    <table class="w-full">
+                                        <thead class="bg-slate-50 border-b border-slate-100">
+                                            <tr>
+                                                <th
+                                                    class="px-6 py-4 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                                                    ID</th>
+                                                <th
+                                                    class="px-6 py-4 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                                                    Tên Thánh</th>
+                                                <th
+                                                    class="px-6 py-4 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                                                    Tên họ đệm</th>
+                                                <th
+                                                    class="px-6 py-4 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                                                    Tên</th>
+                                                <th
+                                                    class="px-6 py-4 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                                                    Chức vụ</th>
+                                                <th
+                                                    class="px-6 py-4 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                                                    Ngày sinh</th>
+                                                <th
+                                                    class="px-6 py-4 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                                                    Thỉnh sinh</th>
+                                                <th
+                                                    class="px-6 py-4 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                                                    Khấn tạm</th>
+                                                <th
+                                                    class="px-6 py-4 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                                                    Khấn trọn</th>
+                                                <th
+                                                    class="px-6 py-4 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                                                    Thao tác</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-slate-100">
+                                            <tr v-if="isLoading" v-for="i in 5" :key="i" class="table-row">
+                                                <td v-for="j in 9" :key="j" class="px-6 py-4">
+                                                    <div class="h-4 rounded loading-shimmer w-full"></div>
+                                                </td>
+                                            </tr>
+                                            <tr v-for="ns in filteredNhanSuList" :key="ns.id"
+                                                class="table-row cursor-pointer group" @click="viewDetail(ns)">
+                                                <td class="px-6 py-4 text-sm text-slate-600">{{ ns.id }}</td>
+                                                <td class="px-6 py-4 text-sm font-medium text-slate-800">{{ ns.ten_thanh
+                                                    }}</td>
+                                                <td class="px-6 py-4 text-sm font-medium text-slate-800">{{ ns.ho }}
+                                                </td>
+                                                <td class="px-6 py-4 text-sm font-medium text-slate-800">{{ ns.ten }}
+                                                </td>
+                                                <td class="px-6 py-4">
+                                                    <span v-if="ns.chuc_vu && ns.chuc_vu.trim()"
+                                                        :class="getChucVuBadgeClass(ns.chuc_vu)"
+                                                        class="px-3 py-1 rounded-full text-xs font-medium inline-block whitespace-nowrap">
+                                                        {{ ns.chuc_vu }}
+                                                    </span>
+                                                    <span v-else class="text-slate-400">—</span>
+                                                </td>
+                                                <td class="px-6 py-4 text-sm text-slate-600">{{ ns.ngay_sinh || '—' }}
+                                                </td>
+                                                <td class="px-6 py-4 text-sm text-slate-600">{{ ns.ngay_thinh_sinh ||
+                                                    '—' }}</td>
+                                                <td class="px-6 py-4 text-sm text-slate-600">{{ ns.khan_tam || '—' }}
+                                                </td>
+                                                <td class="px-6 py-4 text-sm text-slate-600">{{ ns.khan_tron || '—' }}
+                                                </td>
+                                                <td class="px-6 py-4">
+                                                    <div
+                                                        class="flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                                        <button @click.stop="editNhanSu(ns)"
+                                                            class="p-2 rounded-lg bg-amber-100 text-amber-600 hover:bg-amber-200 transition-colors">
+                                                            ✏️
+                                                        </button>
+                                                        <button @click.stop="confirmDelete(ns)"
+                                                            class="p-2 rounded-lg bg-rose-100 text-rose-600 hover:bg-rose-200 transition-colors">
+                                                            🗑️
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div v-if="!isLoading && filteredNhanSuList.length === 0" class="p-12 text-center">
+                                    <span class="text-5xl mb-4">👥</span>
+                                    <p class="text-slate-500">Chưa có nhân sự nào</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Add/Edit View -->
+                        <div v-else-if="currentView === 'add'" key="form" class="max-w-4xl mx-auto">
+                            <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-8">
+                                <h3 class="text-xl font-bold text-slate-800 mb-6">
+                                    {{ isEditing ? 'Cập nhật Nhân sự' : 'Thêm Nhân sự Mới' }}
+                                </h3>
+                                <form @submit.prevent="saveNhanSu" class="space-y-6">
+                                    <div class="grid grid-cols-2 gap-6">
+                                        <div class="space-y-2">
+                                            <label class="text-sm font-medium text-slate-700">Tên Thánh</label>
+                                            <input v-model="formData.ten_thanh"
+                                                @input="formData.ten_thanh = formatProperCase($event.target.value)"
+                                                type="text" placeholder="VD: Gioan Baotixita"
+                                                class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all">
+                                        </div>
+                                        <div class="space-y-2">
+                                            <label class="text-sm font-medium text-slate-700">Tên họ đệm</label>
+                                            <input v-model="formData.ho"
+                                                @input="formData.ho = formatProperCase($event.target.value)" type="text"
+                                                placeholder="VD: Nguyễn Văn"
+                                                class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all">
+                                        </div>
+                                        <div class="space-y-2">
+                                            <label class="text-sm font-medium text-slate-700">Tên</label>
+                                            <input v-model="formData.ten"
+                                                @input="formData.ten = formatProperCase($event.target.value)"
+                                                type="text" placeholder="VD: A"
+                                                class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all">
+                                        </div>
+                                        <div class="space-y-2">
+                                            <label class="text-sm font-medium text-slate-700">Chức vụ</label>
+                                            <select v-model="formData.chuc_vu"
+                                                class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all bg-white">
+                                                <option value="">Chọn chức vụ</option>
+                                                <option v-for="cv in chucVuList" :key="cv" :value="cv">{{ cv }}</option>
+                                            </select>
+                                        </div>
+                                        <div class="space-y-2">
+                                            <label class="text-sm font-medium text-slate-700">Ngày sinh</label>
+                                            <input v-model="formData.ngay_sinh"
+                                                @input="formData.ngay_sinh = formatDate($event.target.value)"
+                                                type="text" placeholder="DD-MM-YYYY" maxlength="10"
+                                                class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all">
+                                        </div>
+                                        <div class="space-y-2">
+                                            <label class="text-sm font-medium text-slate-700">Ngày thỉnh sinh</label>
+                                            <input v-model="formData.ngay_thinh_sinh"
+                                                @input="formData.ngay_thinh_sinh = formatDate($event.target.value)"
+                                                type="text" placeholder="DD-MM-YYYY" maxlength="10"
+                                                class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all">
+                                        </div>
+                                        <div class="space-y-2">
+                                            <label class="text-sm font-medium text-slate-700">Khấn tạm</label>
+                                            <input v-model="formData.khan_tam"
+                                                @input="formData.khan_tam = formatDate($event.target.value)" type="text"
+                                                placeholder="DD-MM-YYYY" maxlength="10"
+                                                class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all">
+                                        </div>
+                                        <div class="space-y-2">
+                                            <label class="text-sm font-medium text-slate-700">Khấn trọn</label>
+                                            <input v-model="formData.khan_tron"
+                                                @input="formData.khan_tron = formatDate($event.target.value)"
+                                                type="text" placeholder="DD-MM-YYYY" maxlength="10"
+                                                class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all">
+                                        </div>
+                                    </div>
+
+                                    <!-- Ảnh nhân sự -->
+                                    <div class="space-y-3">
+                                        <label class="text-sm font-medium text-slate-700">Ảnh nhân sự</label>
+                                        <div class="flex items-center gap-6">
+                                            <div
+                                                class="w-32 h-32 rounded-xl border-2 border-dashed border-slate-300 flex items-center justify-center overflow-hidden bg-slate-50">
+                                                <img v-if="imagePreview" :src="imagePreview"
+                                                    class="w-full h-full object-cover">
+                                                <img v-else-if="formData.temp_img_path && formData.temp_img_path !== 'default.png'"
+                                                    :src="'assets/images/' + formData.temp_img_path"
+                                                    class="w-full h-full object-cover">
+                                                <span v-else class="text-4xl text-slate-300">👤</span>
+                                            </div>
+                                            <div class="flex-1">
+                                                <input type="file" accept="image/*" @change="handleImageUpload"
+                                                    class="block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer">
+                                                <p class="text-xs text-slate-500 mt-2">Hỗ trợ JPG, PNG. Tối đa 5MB.</p>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="flex justify-end gap-4 pt-4">
+                                        <button type="button" @click="currentView = 'list'"
+                                            class="px-6 py-3 rounded-xl border border-slate-200 text-slate-600 font-medium hover:bg-slate-50 transition-all">
+                                            Hủy
+                                        </button>
+                                        <button type="submit" :disabled="isSaving"
+                                            class="btn-primary px-8 py-3 rounded-xl text-white font-medium flex items-center gap-2">
+                                            <span v-if="isSaving">⏳</span>
+                                            <span>{{ isSaving ? 'Đang lưu...' : (isEditing ? 'Cập nhật' : 'Thêm mới')
+                                                }}</span>
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+
+                        <!-- Reminders View -->
+                        <div v-else-if="currentView === 'reminders'" key="reminders" class="space-y-6">
+                            <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-8">
+                                <h3 class="text-xl font-bold text-slate-800 mb-6">🎂 Sinh nhật trong tháng {{
+                                    currentMonth }}</h3>
+                                <div v-if="birthdayList.length > 0"
+                                    class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                    <div v-for="ns in birthdayList" :key="ns.id"
+                                        class="bg-gradient-to-br from-pink-50 to-purple-50 rounded-xl p-6 border border-pink-100 hover:shadow-md transition-shadow">
+                                        <div class="flex items-center gap-4">
+                                            <div
+                                                class="w-16 h-16 rounded-full bg-pink-100 flex items-center justify-center text-2xl">
+                                                🎂
+                                            </div>
+                                            <div class="flex-1">
+                                                <h4 class="font-bold text-slate-800">{{ ns.ten_thanh }} {{ ns.ho }} {{
+                                                    ns.ten }}</h4>
+                                                <p class="text-sm text-slate-600">{{ ns.chuc_vu }}</p>
+                                                <p class="text-sm text-pink-600 font-medium mt-1">
+                                                    {{ getBirthdayDay(ns.ngay_sinh) }}/{{ currentMonth }}
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div v-else class="p-12 text-center">
+                                    <span class="text-5xl mb-4">🎂</span>
+                                    <p class="text-slate-500">Không có sinh nhật trong tháng này</p>
+                                </div>
+                            </div>
+                        </div>
+                    </transition>
+                </div>
+            </main>
+        </div>
+
+        <!-- Detail Modal -->
+        <transition name="fade">
+            <div v-if="selectedNhanSu"
+                class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+                @click.self="selectedNhanSu = null">
+                <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden transform transition-all">
+                    <div class="h-32 bg-gradient-to-r from-indigo-500 to-purple-600 relative">
+                        <button @click="selectedNhanSu = null"
+                            class="absolute top-4 right-4 w-8 h-8 rounded-full flex items-center justify-center text-white transition-colors"
+                            style="background-color: rgba(255,255,255,0.3);"
+                            onmouseover="this.style.backgroundColor='rgba(255,255,255,0.5)'"
+                            onmouseout="this.style.backgroundColor='rgba(255,255,255,0.3)'">
+                            ✕
+                        </button>
+                    </div>
+                    <div class="px-8 pb-8">
+                        <div class="-mt-16 mb-4 relative z-10">
+                            <div
+                                class="w-32 h-32 rounded-2xl bg-white shadow-lg p-1 overflow-hidden img-container relative">
+                                <img v-if="selectedNhanSu.hinh_anh && selectedNhanSu.hinh_anh !== 'default.png'"
+                                    :src="'assets/images/' + selectedNhanSu.hinh_anh"
+                                    @error="$event.target.style.display='none'; $event.target.nextElementSibling.style.display='flex';"
+                                    class="w-full h-full object-cover rounded-xl relative z-10" alt="Ảnh nhân sự">
+                                <div :style="(selectedNhanSu.hinh_anh && selectedNhanSu.hinh_anh !== 'default.png') ? 'display:none' : ''"
+                                    class="w-full h-full rounded-xl bg-slate-100 flex items-center justify-center fallback-avatar relative z-10">
+                                    <span class="text-5xl">👤</span>
+                                </div>
+                            </div>
+                        </div>
+                        <h3 class="text-2xl font-bold text-slate-800">{{ selectedNhanSu.ten_thanh }} {{
+                            selectedNhanSu.ten }}</h3>
+                        <span :class="getChucVuBadgeClass(selectedNhanSu.chuc_vu)"
+                            class="inline-block px-3 py-1 rounded-full text-sm font-medium mt-2">
+                            {{ selectedNhanSu.chuc_vu }}
+                        </span>
+                        <div class="mt-6 space-y-3">
+                            <div class="flex justify-between py-2 border-b border-slate-100">
+                                <span class="text-slate-500">Ngày sinh</span>
+                                <span class="font-medium">{{ selectedNhanSu.ngay_sinh || '—' }}</span>
+                            </div>
+                            <div class="flex justify-between py-2 border-b border-slate-100">
+                                <span class="text-slate-500">Thỉnh sinh</span>
+                                <span class="font-medium">{{ selectedNhanSu.ngay_thinh_sinh || '—' }}</span>
+                            </div>
+                            <div class="flex justify-between py-2 border-b border-slate-100">
+                                <span class="text-slate-500">Khấn tạm</span>
+                                <span class="font-medium">{{ selectedNhanSu.khan_tam || '—' }}</span>
+                            </div>
+                            <div class="flex justify-between py-2 border-b border-slate-100">
+                                <span class="text-slate-500">Khấn trọn</span>
+                                <span class="font-medium">{{ selectedNhanSu.khan_tron || '—' }}</span>
+                            </div>
+                        </div>
+                        <div class="flex gap-3 mt-6">
+                            <button @click="printNhanSu(selectedNhanSu)"
+                                class="flex-1 py-3 rounded-xl font-medium text-white transition-colors"
+                                style="background-color: #3b82f6;" onmouseover="this.style.backgroundColor='#2563eb'"
+                                onmouseout="this.style.backgroundColor='#3b82f6'">
+                                🖨️ In báo cáo
+                            </button>
+                            <button @click="editNhanSu(selectedNhanSu); selectedNhanSu = null"
+                                class="flex-1 py-3 rounded-xl font-medium text-white transition-colors"
+                                style="background-color: #f59e0b;" onmouseover="this.style.backgroundColor='#d97706'"
+                                onmouseout="this.style.backgroundColor='#f59e0b'">
+                                ✏️ Sửa
+                            </button>
+                            <button @click="confirmDelete(selectedNhanSu); selectedNhanSu = null"
+                                class="flex-1 py-3 rounded-xl font-medium text-white transition-colors"
+                                style="background-color: #ef4444;" onmouseover="this.style.backgroundColor='#dc2626'"
+                                onmouseout="this.style.backgroundColor='#ef4444'">
+                                🗑️ Xóa
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </transition>
+    </div>
+
+    <script src="js/app.js"></script>
+</body>
+
+</html>
