@@ -1,0 +1,109 @@
+```mermaid
+classDiagram
+    direction TB
+
+    %% ==================== ENTITIES ====================
+    class NhanSu {
+        +int id
+        +str ten_thanh
+        +str ho
+        +str ten
+        +str ngay_sinh
+        +str ngay_thinh_sinh
+        +str khan_tam
+        +str khan_tron
+        +str chuc_vu
+        +str hinh_anh
+        +str ngay_cap_nhat_anh
+        +str note
+        +__init__(id, ten_thanh, ho, ten, ngay_sinh, ngay_thinh_sinh, khan_tam, khan_tron, chuc_vu, hinh_anh, ngay_cap_nhat_anh, note)
+    }
+
+    %% ==================== REPOSITORY (Abstract) ====================
+    class NhanSuRepository {
+        <<abstract>>
+        +add(ns: NhanSu) None*
+        +get_all(search_name: str) List[NhanSu]*
+        +update(ns: NhanSu) None*
+        +delete(id: int) None*
+    }
+
+    %% ==================== REPOSITORY (Implementation) ====================
+    class SQLiteNhanSuRepository {
+        -db_path: str
+        +__init__(db_path: str)
+        +get_connection() Connection
+        +add(ns: NhanSu) None
+        +get_all(search_name: str) List[NhanSu]
+        +update(ns: NhanSu) None
+        +delete(ns_id: int) None
+        -_init_db() None
+    }
+
+    %% ==================== USE CASE ====================
+    class NhanSuUseCase {
+        -repo: NhanSuRepository
+        -img_dir: str
+        +__init__(repository: NhanSuRepository)
+        +add_nhan_su(nhan_su: NhanSu, temp_img_path: str) None
+        +update_nhan_su(nhan_su: NhanSu, temp_img_path: str) None
+        +delete_nhan_su(ns_id: int) None
+        +get_list(search: str) List[NhanSu]
+        -_handle_image_upload(temp_img_path: str) str
+    }
+
+    %% ==================== API LAYER ====================
+    class API {
+        <<module>>
+        -repo: SQLiteNhanSuRepository
+        -usecase: NhanSuUseCase
+        +get_nhan_su_list(search: str) dict
+        +add_nhan_su(data: dict) dict
+        +update_nhan_su(ns_id: int, data: dict) dict
+        +delete_nhan_su(ns_id: int) dict
+    }
+
+    %% ==================== UTILS ====================
+    class Utils {
+        <<module>>
+        +format_date_from_db(date_str) str
+        +format_date_to_db(date_str) str
+        +get_resource_path(path) str
+        +ensure_dir(directory) None
+    }
+
+    %% ==================== CONFIG ====================
+    class Config {
+        <<module>>
+        +DATA_DIR: str
+        +IMAGES_DIR: str
+        +DB_PATH: str
+        +CHUC_VU_LIST: list
+        +APP_NAME: str
+        +APP_VERSION: str
+    }
+
+    %% ==================== RELATIONSHIPS ====================
+    NhanSuRepository <|-- SQLiteNhanSuRepository : implements
+    SQLiteNhanSuRepository ..> NhanSu : creates
+    SQLiteNhanSuRepository ..> Config : uses
+    
+    NhanSuUseCase --> NhanSuRepository : repository
+    NhanSuUseCase ..> NhanSu : manages
+    NhanSuUseCase ..> Utils : uses
+    
+    API --> SQLiteNhanSuRepository : creates
+    API --> NhanSuUseCase : creates
+    API ..> NhanSu : uses
+    API ..> Utils : uses
+    
+    SQLiteNhanSuRepository ..> NhanSu : returns
+    NhanSuUseCase ..> NhanSu : returns
+
+    %% ==================== NOTES ====================
+    note for NhanSu "Entity/Model\nLưu trữ thông tin\nnhân sự đan viện"
+    note for NhanSuRepository "Repository Pattern\nInterface/Abstract Class"
+    note for SQLiteNhanSuRepository "Concrete Implementation\nKết nối SQLite (Offline)"
+    note for NhanSuUseCase "Business Logic\nXử lý ảnh, validation"
+    note for API "Eel Bridge\nExpose Python → JS"
+```

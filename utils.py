@@ -17,7 +17,7 @@ def ensure_dir(directory):
         os.makedirs(directory)
 
 def format_date_to_db(date_str):
-    """ Chuyển từ DD-MM-YYYY hoặc DD/MM/YYYY sang YYYY-MM-DD để lưu MySQL """
+    """ Chuyển từ DD-MM-YYYY hoặc DD/MM/YYYY sang YYYY-MM-DD để lưu SQLite """
     if not date_str: return None
     try:
         # Thử format DD-MM-YYYY trước
@@ -29,9 +29,24 @@ def format_date_to_db(date_str):
             dt = datetime.strptime(date_str, "%d/%m/%Y")
             return dt.strftime("%Y-%m-%d")
         except ValueError:
-            return None
+            # Có thể đã ở format YYYY-MM-DD (từ SQLite)
+            try:
+                dt = datetime.strptime(date_str, "%Y-%m-%d")
+                return date_str
+            except ValueError:
+                return None
 
 def format_date_from_db(date_obj):
-    """ Chuyển từ date object sang chuỗi hiển thị DD-MM-YYYY """
+    """ Chuyển từ date object hoặc string sang chuỗi hiển thị DD-MM-YYYY """
     if date_obj:
-        return date_obj.strftime("%d-%m-%Y")
+        if isinstance(date_obj, str):
+            # SQLite trả về string (YYYY-MM-DD)
+            try:
+                dt = datetime.strptime(date_obj, "%Y-%m-%d")
+                return dt.strftime("%d-%m-%Y")
+            except ValueError:
+                return date_obj
+        else:
+            # MySQL trả về date object
+            return date_obj.strftime("%d-%m-%Y")
+    return None

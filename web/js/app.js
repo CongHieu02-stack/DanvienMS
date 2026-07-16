@@ -7,7 +7,7 @@ const { createApp, ref, computed, onMounted } = Vue;
 createApp({
     setup() {
         // ==================== STATE ====================
-        const currentView = ref('list');
+        const currentView = ref('dashboard');
         const isDark = ref(false);
         const isLoading = ref(false);
         const isSaving = ref(false);
@@ -20,6 +20,7 @@ createApp({
         const editingId = ref(null);
         const imagePreview = ref('');
         const imageBase64 = ref('');
+        const sidebarCollapsed = ref(false);
 
         const chucVuList = [
             "Viện phụ",
@@ -67,6 +68,13 @@ createApp({
                 const birthMonth = parseInt(dateParts[1]);
                 return birthMonth === month;
             });
+        });
+
+        // Tính tổng số đan sĩ và linh mục
+        const clergyCount = computed(() => {
+            return nhanSuList.value.filter(ns => 
+                ['Viện phụ', 'Viện phó', 'Linh mục', 'Đan sĩ'].includes(ns.chuc_vu)
+            ).length;
         });
 
         // Hàm bỏ dấu tiếng Việt để tìm kiếm
@@ -125,48 +133,24 @@ createApp({
 
         /**
          * Lấy danh sách nhân sự từ Python Backend
-         * Đây là ví dụ mẫu: Frontend (Vue) gọi Backend (Python) qua Eel
+         * Vue (Frontend) → Eel bridge → Python (Backend) → SQLite
          */
         const fetchNhanSuList = async () => {
             isLoading.value = true;
             try {
-                // Kiểm tra cache trước
-                const cachedData = localStorage.getItem('nhanSuList');
-                const cachedTime = localStorage.getItem('nhanSuListTime');
-                const now = Date.now();
-                const CACHE_DURATION = 5 * 60 * 1000; // 5 phút
-
-                // Nếu cache còn hiệu quả (< 5 phút), load từ cache trước
-                if (cachedData && cachedTime && (now - parseInt(cachedTime)) < CACHE_DURATION) {
-                    nhanSuList.value = JSON.parse(cachedData);
-                    console.log('Đã load từ cache', nhanSuList.value.length, 'nhân sự');
-                    isLoading.value = false;
-                }
-
-                // Gọi Python function qua Eel bridge để lấy dữ liệu mới nhất
+                // Gọi Python function qua Eel bridge
                 const result = await eel.get_nhan_su_list(searchQuery.value.trim())();
 
                 if (result.success) {
                     nhanSuList.value = result.data;
-                    // Lưu vào cache
-                    localStorage.setItem('nhanSuList', JSON.stringify(result.data));
-                    localStorage.setItem('nhanSuListTime', now.toString());
-                    console.log('Đã load từ backend', result.data.length, 'nhân sự');
+                    console.log('Loaded', result.data.length, 'records from SQLite');
                 } else {
-                    console.error('Lỗi:', result.error);
-                    alert('Lỗi: ' + result.error);
+                    console.error('Error:', result.error);
+                    alert('Lỗi tải dữ liệu: ' + result.error);
                 }
             } catch (error) {
-                console.error('Lỗi kết nối:', error);
-                // Nếu lỗi, thử load từ cache
-                const cachedData = localStorage.getItem('nhanSuList');
-                if (cachedData) {
-                    nhanSuList.value = JSON.parse(cachedData);
-                    console.log('Đã load từ cache do lỗi kết nối');
-                    alert('Không thể kết nối đến backend, đang dùng dữ liệu cache');
-                } else {
-                    alert('Không thể kết nối đến backend và không có dữ liệu cache');
-                }
+                console.error('Connection error:', error);
+                alert('Không thể kết nối đến backend. Hãy đảm bảo ứng dụng chạy đúng cách.');
             } finally {
                 isLoading.value = false;
             }
@@ -277,7 +261,7 @@ createApp({
                 khan_tron: ns.khan_tron,
                 temp_img_path: ns.hinh_anh
             };
-            imagePreview.value = ns.hinh_anh ? `assets/images/${ns.hinh_anh}` : '';
+            imagePreview.value = ns.hinh_anh_base64 || '';
             imageBase64.value = '';
             currentView.value = 'add';
         };
@@ -318,7 +302,7 @@ createApp({
                         <p>Hệ thống Quản lý Nhân sự</p>
                         <p>Báo Cáo Thông Tin Nhân Sự</p>
                     </div>
-                    ${ns.hinh_anh && ns.hinh_anh !== 'default.png' ? `<img src="assets/images/${ns.hinh_anh}" class="photo">` : ''}
+                    ${ns.hinh_anh_base64 ? `<img src="${ns.hinh_anh_base64}" class="photo">` : ''}
                     <div class="info-grid">
                         <div class="info-item">
                             <div class="label">Tên Thánh</div>
@@ -494,6 +478,11 @@ createApp({
          */
         const toggleTheme = () => {
             isDark.value = !isDark.value;
+            if (isDark.value) {
+                document.body.classList.add('dark-theme');
+            } else {
+                document.body.classList.remove('dark-theme');
+            }
         };
 
         /**
@@ -502,19 +491,24 @@ createApp({
         const getChucVuBadgeClass = (chucVu) => {
             const normalized = (chucVu || '').trim();
             const classes = {
-                'Viện phụ': 'bg-red-600 text-yellow-300 border border-red-800 font-bold',
-                'Viện phó': 'bg-rose-100 text-rose-700 border border-rose-200',
-                'Linh mục': 'bg-amber-100 text-amber-700 border border-amber-200',
-                'Đan sĩ': 'bg-emerald-100 text-emerald-700 border border-emerald-200',
-                'Thỉnh sinh': 'bg-blue-100 text-blue-700 border border-blue-200',
-                'Tập sinh': 'bg-purple-100 text-purple-700 border border-purple-200'
+                'Viện phụ': 'ap-tag-vienphu',
+                'Viện phó': 'ap-tag-vienpho',
+                'Linh mục': 'ap-tag-linhmuc',
+                'Đan sĩ': 'ap-tag-dansi',
+                'Thỉnh sinh': 'ap-tag-thinhsinh',
+                'Tập sinh': 'ap-tag-tapsinh'
             };
-            return classes[normalized] || 'bg-slate-100 text-slate-700 border border-slate-200';
+            return classes[normalized] || 'ap-tag-default';
         };
 
         // ==================== LIFECYCLE ====================
         onMounted(() => {
             fetchNhanSuList();
+            if (isDark.value) {
+                document.body.classList.add('dark-theme');
+            } else {
+                document.body.classList.remove('dark-theme');
+            }
         });
 
         // ==================== RETURN ====================
@@ -536,6 +530,8 @@ createApp({
             imageBase64,
             currentMonth,
             birthdayList,
+            sidebarCollapsed,
+            clergyCount,
 
             // Methods
             fetchNhanSuList,
