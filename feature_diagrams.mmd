@@ -1,0 +1,166 @@
+```mermaid
+%% ==================== 1. THÊM NHÂN SỰ (ADD) ====================
+flowchart TD
+    subgraph "Chức năng: Thêm Nhân Sự"
+        A1[👤 User nhập form] --> A2[🖼️ Upload ảnh?]
+        A2 -->|Có| A3[📁 Copy ảnh vào assets]
+        A2 -->|Không| A4
+        A3 --> A4[📦 Tạo NhanSu entity]
+        A4 --> A5[💾 usecase.add_nhan_su]
+        A5 --> A6[🗄️ repo.add - INSERT SQLite]
+        A6 --> A7[✅ Trả về success]
+    end
+
+%% ==================== 2. CẬP NHẬT NHÂN SỰ (UPDATE) ====================
+flowchart TD
+    subgraph "Chức năng: Cập Nhật Nhân Sự"
+        B1[👤 User chọn sửa] --> B2[📦 Lấy NhanSu từ DB]
+        B2 --> B3[✏️ User chỉnh sửa form]
+        B3 --> B4[🖼️ Đổi ảnh mới?]
+        B4 -->|Có| B5[📁 Copy ảnh mới]
+        B4 -->|Không| B6
+        B5 --> B6[💾 usecase.update_nhan_su]
+        B6 --> B7[🗄️ repo.update - UPDATE SQLite]
+        B7 --> B8[✅ Trả về success]
+    end
+
+%% ==================== 3. XÓA NHÂN SỰ (DELETE) ====================
+flowchart TD
+    subgraph "Chức năng: Xóa Nhân Sự"
+        C1[👤 User chọn xóa] --> C2[❓ Xác nhận xóa?]
+        C2 -->|Hủy| C3[↩️ Quay lại]
+        C2 -->|Đồng ý| C4[💾 usecase.delete_nhan_su]
+        C4 --> C5[🗄️ repo.delete - DELETE SQLite]
+        C5 --> C6[✅ Trả về success]
+    end
+
+%% ==================== 4. LẤY DANH SÁCH (GET LIST) ====================
+flowchart TD
+    subgraph "Chức năng: Danh Sách Nhân Sự"
+        D1[👤 User vào trang] --> D2{🔍 Có tìm kiếm?}
+        D2 -->|Có| D3[📝 Lấy search keyword]
+        D2 -->|Không| D4[💾 usecase.get_list]
+        D3 --> D4
+        D4 --> D5[🗄️ repo.get_all - SELECT SQLite]
+        D5 --> D6[📋 Trả về List[NhanSu]]
+        D6 --> D7[🎨 Hiển thị bảng]
+    end
+
+%% ==================== 5. XEM CHI TIẾT (VIEW DETAIL) ====================
+flowchart TD
+    subgraph "Chức năng: Xem Chi Tiết"
+        E1[👤 Click vào nhân sự] --> E2[📦 Lấy dữ liệu từ row]
+        E2 --> E3[🖼️ Hiển thị ảnh]
+        E3 --> E4[📋 Hiển thị thông tin]
+        E4 --> E5[🏷️ Hiển thị chức vụ (badge)]
+        E5 --> E6[📅 Hiển thị các ngày]
+        E6 --> E7{📝 Có note?}
+        E7 -->|Có| E8[📄 Hiển thị note]
+        E7 -->|Không| E9[🔘 Các nút: Sửa/Xóa/In]
+        E8 --> E9
+    end
+
+%% ==================== 6. SEQUENCE DIAGRAM - TỔNG QUAN ====================
+sequenceDiagram
+    actor User
+    participant Vue as Vue Frontend
+    participant Eel as Eel Bridge
+    participant API as API Module
+    participant UseCase as NhanSuUseCase
+    participant Repo as SQLiteRepository
+    participant DB as SQLite DB
+
+    User->>Vue: Nhập form / Click nút
+    Vue->>Eel: Gọi hàm Python
+    Eel->>API: Chuyển tiếp request
+    API->>UseCase: Gọi business logic
+    UseCase->>Repo: Thao tác database
+    Repo->>DB: Execute SQL
+    DB-->>Repo: Trả dữ liệu
+    Repo-->>UseCase: Trả entity/list
+    UseCase-->>API: Trả kết quả
+    API-->>Eel: Trả dict/JSON
+    Eel-->>Vue: Promise resolve
+    Vue-->>User: Hiển thị kết quả
+
+%% ==================== 7. CLASS RELATIONSHIP DETAIL ====================
+classDiagram
+    direction LR
+    
+    class NhanSu {
+        +id: int
+        +ten_thanh: str
+        +ho: str
+        +ten: str
+        +chuc_vu: str
+        +ngay_sinh: str
+        +ngay_thinh_sinh: str
+        +khan_tam: str
+        +khan_tron: str
+        +hinh_anh: str
+        +note: str
+    }
+    
+    class NhanSuRepository {
+        <<abstract>>
+        +add(ns)*
+        +get_all(search)*
+        +update(ns)*
+        +delete(id)*
+    }
+    
+    class SQLiteNhanSuRepository {
+        +get_connection()
+        +add(ns)
+        +get_all(search)
+        +update(ns)
+        +delete(id)
+    }
+    
+    class NhanSuUseCase {
+        -repo: Repository
+        -img_dir: str
+        +add_nhan_su(ns, img)
+        +update_nhan_su(ns, img)
+        +delete_nhan_su(id)
+        +get_list(search)
+    }
+    
+    NhanSuRepository <|-- SQLiteNhanSuRepository : implements
+    NhanSuUseCase --> NhanSuRepository : uses
+    SQLiteNhanSuRepository ..> NhanSu : creates
+
+%% ==================== 8. DATA FLOW - IMAGE UPLOAD ====================
+flowchart LR
+    subgraph "Luồng xử lý Ảnh"
+        I1[📁 File ảnh tạm] --> I2[🔍 Kiểm tra path]
+        I2 --> I3[🆕 Tạo UUID filename]
+        I3 --> I4[📂 Copy đến web/assets/images/]
+        I4 --> I5[💾 Lưu filename vào DB]
+        I5 --> I6[🎨 Vue hiển thị ảnh]
+    end
+
+%% ==================== 9. NHẮC NHỞ SỰ KIỆN (REMINDERS) ====================
+flowchart TD
+    subgraph "Chức năng: Nhắc Nhở Sinh Nhật"
+        R1[📅 Lấy tháng hiện tại] --> R2[💾 usecase.get_list]
+        R2 --> R3[🗄️ repo.get_all]
+        R3 --> R4[🔍 Parse ngay_sinh]
+        R4 --> R5{📆 Tháng == tháng hiện tại?}
+        R5 -->|Đúng| R6[✅ Thêm vào birthdayList]
+        R5 -->|Sai| R7[❌ Bỏ qua]
+        R6 --> R8[🎂 Hiển thị cards sinh nhật]
+    end
+
+%% ==================== 10. IN BÁO CÁO (PRINT) ====================
+flowchart TD
+    subgraph "Chức năng: In Báo Cáo"
+        P1[🖨️ Click In báo cáo] --> P2[📦 Lấy dữ liệu nhân sự]
+        P2 --> P3[📝 Tạo HTML content]
+        P3 --> P4[🎨 CSS styling]
+        P4 --> P5[🖼️ Thêm ảnh nếu có]
+        P5 --> P6[📅 Thêm ngày in]
+        P6 --> P7[🌐 Mở cửa sổ in mới]
+        P7 --> P8[⚡ Auto print()]
+    end
+```

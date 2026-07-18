@@ -1,0 +1,18 @@
+# Python cache
+__pycache__/
+*.pyc
+
+# PyInstaller build files
+build/
+dist/
+*.spec
+
+# IDEs
+.idea/
+.vscode/
+
+# Local databases and user data
+data/*.db
+data/images/
+web/assets/images/
+web/assets/sad_cat.png

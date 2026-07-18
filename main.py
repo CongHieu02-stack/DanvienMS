@@ -18,13 +18,19 @@ def bootstrap():
         # Khởi tạo Eel với thư mục web chứa frontend
         eel.init('web')
 
+        # Check command line arguments
+        port = 8686
+        mode = 'chrome'
+        if '--no-browser' in sys.argv:
+            mode = False
+
         # Mở cửa sổ app với PyWebView
         eel.start(
             'index.html',
-            mode='chrome',
+            mode=mode,
             size=(1400, 900),
             position=(100, 50),
-            port=0,  # Random port
+            port=port,
             host='localhost',
             block=True,
             cmdline_args=['--start-maximized']

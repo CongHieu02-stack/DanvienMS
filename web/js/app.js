@@ -7,7 +7,7 @@ const { createApp, ref, computed, onMounted } = Vue;
 createApp({
     setup() {
         // ==================== STATE ====================
-        const currentView = ref('list');
+        const currentView = ref('dashboard');
         const isDark = ref(false);
         const isLoading = ref(false);
         const isSaving = ref(false);
@@ -20,6 +20,7 @@ createApp({
         const editingId = ref(null);
         const imagePreview = ref('');
         const imageBase64 = ref('');
+        const sidebarCollapsed = ref(false);
 
         const chucVuList = [
             "Viện phụ",
@@ -47,8 +48,12 @@ createApp({
             chuc_vu: '',
             ngay_sinh: '',
             ngay_thinh_sinh: '',
-            khan_tam: '',
-            khan_tron: ''
+            ngay_tap_sinh: '',
+            ngay_khan_tam: '',
+            ngay_khan_trong: '',
+            ngay_chuc_nam: '',
+            ngay_pho_te: '',
+            ngay_linh_muc: ''
         });
 
         // ==================== COMPUTED ====================
@@ -67,6 +72,13 @@ createApp({
                 const birthMonth = parseInt(dateParts[1]);
                 return birthMonth === month;
             });
+        });
+
+        // Tính tổng số đan sĩ và linh mục
+        const clergyCount = computed(() => {
+            return nhanSuList.value.filter(ns => 
+                ['Viện phụ', 'Viện phó', 'Linh mục', 'Đan sĩ'].includes(ns.chuc_vu)
+            ).length;
         });
 
         // Hàm bỏ dấu tiếng Việt để tìm kiếm
@@ -125,48 +137,24 @@ createApp({
 
         /**
          * Lấy danh sách nhân sự từ Python Backend
-         * Đây là ví dụ mẫu: Frontend (Vue) gọi Backend (Python) qua Eel
+         * Vue (Frontend) → Eel bridge → Python (Backend) → SQLite
          */
         const fetchNhanSuList = async () => {
             isLoading.value = true;
             try {
-                // Kiểm tra cache trước
-                const cachedData = localStorage.getItem('nhanSuList');
-                const cachedTime = localStorage.getItem('nhanSuListTime');
-                const now = Date.now();
-                const CACHE_DURATION = 5 * 60 * 1000; // 5 phút
-
-                // Nếu cache còn hiệu quả (< 5 phút), load từ cache trước
-                if (cachedData && cachedTime && (now - parseInt(cachedTime)) < CACHE_DURATION) {
-                    nhanSuList.value = JSON.parse(cachedData);
-                    console.log('Đã load từ cache', nhanSuList.value.length, 'nhân sự');
-                    isLoading.value = false;
-                }
-
-                // Gọi Python function qua Eel bridge để lấy dữ liệu mới nhất
+                // Gọi Python function qua Eel bridge
                 const result = await eel.get_nhan_su_list(searchQuery.value.trim())();
 
                 if (result.success) {
                     nhanSuList.value = result.data;
-                    // Lưu vào cache
-                    localStorage.setItem('nhanSuList', JSON.stringify(result.data));
-                    localStorage.setItem('nhanSuListTime', now.toString());
-                    console.log('Đã load từ backend', result.data.length, 'nhân sự');
+                    console.log('Loaded', result.data.length, 'records from SQLite');
                 } else {
-                    console.error('Lỗi:', result.error);
-                    alert('Lỗi: ' + result.error);
+                    console.error('Error:', result.error);
+                    alert('Lỗi tải dữ liệu: ' + result.error);
                 }
             } catch (error) {
-                console.error('Lỗi kết nối:', error);
-                // Nếu lỗi, thử load từ cache
-                const cachedData = localStorage.getItem('nhanSuList');
-                if (cachedData) {
-                    nhanSuList.value = JSON.parse(cachedData);
-                    console.log('Đã load từ cache do lỗi kết nối');
-                    alert('Không thể kết nối đến backend, đang dùng dữ liệu cache');
-                } else {
-                    alert('Không thể kết nối đến backend và không có dữ liệu cache');
-                }
+                console.error('Connection error:', error);
+                alert('Không thể kết nối đến backend. Hãy đảm bảo ứng dụng chạy đúng cách.');
             } finally {
                 isLoading.value = false;
             }
@@ -273,11 +261,15 @@ createApp({
                 chuc_vu: ns.chuc_vu,
                 ngay_sinh: ns.ngay_sinh,
                 ngay_thinh_sinh: ns.ngay_thinh_sinh,
-                khan_tam: ns.khan_tam,
-                khan_tron: ns.khan_tron,
+                ngay_tap_sinh: ns.ngay_tap_sinh,
+                ngay_khan_tam: ns.ngay_khan_tam,
+                ngay_khan_trong: ns.ngay_khan_trong,
+                ngay_chuc_nam: ns.ngay_chuc_nam,
+                ngay_pho_te: ns.ngay_pho_te,
+                ngay_linh_muc: ns.ngay_linh_muc,
                 temp_img_path: ns.hinh_anh
             };
-            imagePreview.value = ns.hinh_anh ? `assets/images/${ns.hinh_anh}` : '';
+            imagePreview.value = ns.hinh_anh_base64 || '';
             imageBase64.value = '';
             currentView.value = 'add';
         };
@@ -318,7 +310,7 @@ createApp({
                         <p>Hệ thống Quản lý Nhân sự</p>
                         <p>Báo Cáo Thông Tin Nhân Sự</p>
                     </div>
-                    ${ns.hinh_anh && ns.hinh_anh !== 'default.png' ? `<img src="assets/images/${ns.hinh_anh}" class="photo">` : ''}
+                    ${ns.hinh_anh_base64 ? `<img src="${ns.hinh_anh_base64}" class="photo">` : ''}
                     <div class="info-grid">
                         <div class="info-item">
                             <div class="label">Tên Thánh</div>
@@ -345,12 +337,28 @@ createApp({
                             <div class="value">${ns.ngay_thinh_sinh || '—'}</div>
                         </div>
                         <div class="info-item">
+                            <div class="label">Ngày Tập Sinh</div>
+                            <div class="value">${ns.ngay_tap_sinh || '—'}</div>
+                        </div>
+                        <div class="info-item">
                             <div class="label">Ngày Khấn Tạm</div>
-                            <div class="value">${ns.khan_tam || '—'}</div>
+                            <div class="value">${ns.ngay_khan_tam || '—'}</div>
                         </div>
                         <div class="info-item">
                             <div class="label">Ngày Khấn Trọn</div>
-                            <div class="value">${ns.khan_tron || '—'}</div>
+                            <div class="value">${ns.ngay_khan_trong || '—'}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="label">Ngày Chức Năm</div>
+                            <div class="value">${ns.ngay_chuc_nam || '—'}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="label">Ngày Phó Tế</div>
+                            <div class="value">${ns.ngay_pho_te || '—'}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="label">Ngày Linh Mục</div>
+                            <div class="value">${ns.ngay_linh_muc || '—'}</div>
                         </div>
                     </div>
                     <div class="footer">
@@ -406,23 +414,39 @@ createApp({
         const validateDateLogic = () => {
             const ngaySinh = parseDateDMY(formData.value.ngay_sinh);
             const ngayThinhSinh = parseDateDMY(formData.value.ngay_thinh_sinh);
-            const khanTam = parseDateDMY(formData.value.khan_tam);
-            const khanTron = parseDateDMY(formData.value.khan_tron);
+            const ngayTapSinh = parseDateDMY(formData.value.ngay_tap_sinh);
+            const ngayKhanTam = parseDateDMY(formData.value.ngay_khan_tam);
+            const ngayKhanTrong = parseDateDMY(formData.value.ngay_khan_trong);
+            const ngayChucNam = parseDateDMY(formData.value.ngay_chuc_nam);
+            const ngayPhoTe = parseDateDMY(formData.value.ngay_pho_te);
+            const ngayLinhMuc = parseDateDMY(formData.value.ngay_linh_muc);
 
             if (ngayThinhSinh && ngaySinh && ngayThinhSinh <= ngaySinh) {
                 alert('Ngày thỉnh sinh phải sau ngày sinh!');
                 return false;
             }
-            if (khanTam && ngayThinhSinh && khanTam <= ngayThinhSinh) {
-                alert('Ngày khấn tạm phải sau ngày thỉnh sinh!');
+            if (ngayTapSinh && ngayThinhSinh && ngayTapSinh <= ngayThinhSinh) {
+                alert('Ngày tập sinh phải sau ngày thỉnh sinh!');
                 return false;
             }
-            if (khanTron && khanTam && khanTron <= khanTam) {
+            if (ngayKhanTam && ngayTapSinh && ngayKhanTam <= ngayTapSinh) {
+                alert('Ngày khấn tạm phải sau ngày tập sinh!');
+                return false;
+            }
+            if (ngayKhanTrong && ngayKhanTam && ngayKhanTrong <= ngayKhanTam) {
                 alert('Ngày khấn trọn phải sau ngày khấn tạm!');
                 return false;
             }
-            if (khanTron && !khanTam) {
-                alert('Phải có ngày khấn tạm trước khi khấn trọn!');
+            if (ngayChucNam && ngayKhanTrong && ngayChucNam <= ngayKhanTrong) {
+                alert('Ngày chức năm phải sau ngày khấn trọn!');
+                return false;
+            }
+            if (ngayPhoTe && ngayChucNam && ngayPhoTe <= ngayChucNam) {
+                alert('Ngày phó tế phải sau ngày chức năm!');
+                return false;
+            }
+            if (ngayLinhMuc && ngayPhoTe && ngayLinhMuc <= ngayPhoTe) {
+                alert('Ngày linh mục phải sau ngày phó tế!');
                 return false;
             }
             return true;
@@ -462,8 +486,12 @@ createApp({
                 chuc_vu: '',
                 ngay_sinh: '',
                 ngay_thinh_sinh: '',
-                khan_tam: '',
-                khan_tron: ''
+                ngay_tap_sinh: '',
+                ngay_khan_tam: '',
+                ngay_khan_trong: '',
+                ngay_chuc_nam: '',
+                ngay_pho_te: '',
+                ngay_linh_muc: ''
             };
             // Reset ảnh preview và base64
             imagePreview.value = '';
@@ -494,6 +522,11 @@ createApp({
          */
         const toggleTheme = () => {
             isDark.value = !isDark.value;
+            if (isDark.value) {
+                document.body.classList.add('dark-theme');
+            } else {
+                document.body.classList.remove('dark-theme');
+            }
         };
 
         /**
@@ -502,19 +535,24 @@ createApp({
         const getChucVuBadgeClass = (chucVu) => {
             const normalized = (chucVu || '').trim();
             const classes = {
-                'Viện phụ': 'bg-red-600 text-yellow-300 border border-red-800 font-bold',
-                'Viện phó': 'bg-rose-100 text-rose-700 border border-rose-200',
-                'Linh mục': 'bg-amber-100 text-amber-700 border border-amber-200',
-                'Đan sĩ': 'bg-emerald-100 text-emerald-700 border border-emerald-200',
-                'Thỉnh sinh': 'bg-blue-100 text-blue-700 border border-blue-200',
-                'Tập sinh': 'bg-purple-100 text-purple-700 border border-purple-200'
+                'Viện phụ': 'ap-tag-vienphu',
+                'Viện phó': 'ap-tag-vienpho',
+                'Linh mục': 'ap-tag-linhmuc',
+                'Đan sĩ': 'ap-tag-dansi',
+                'Thỉnh sinh': 'ap-tag-thinhsinh',
+                'Tập sinh': 'ap-tag-tapsinh'
             };
-            return classes[normalized] || 'bg-slate-100 text-slate-700 border border-slate-200';
+            return classes[normalized] || 'ap-tag-default';
         };
 
         // ==================== LIFECYCLE ====================
         onMounted(() => {
             fetchNhanSuList();
+            if (isDark.value) {
+                document.body.classList.add('dark-theme');
+            } else {
+                document.body.classList.remove('dark-theme');
+            }
         });
 
         // ==================== RETURN ====================
@@ -536,6 +574,8 @@ createApp({
             imageBase64,
             currentMonth,
             birthdayList,
+            sidebarCollapsed,
+            clergyCount,
 
             // Methods
             fetchNhanSuList,
