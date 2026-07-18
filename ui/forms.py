@@ -4,7 +4,7 @@ from PIL import Image, ImageTk
 import os
 from datetime import datetime
 from config import CHUC_VU_LIST, COLORS
-from utils import get_resource_path
+from utils import get_resource_path, format_date_from_db
 
 
 class NhanSuForm(ctk.CTkFrame):
@@ -31,7 +31,7 @@ class NhanSuForm(ctk.CTkFrame):
             text=title_text,
             font=("Segoe UI", 20, "bold"),
             text_color=COLORS["primary"]
-        ).pack(pady=(20, 30))
+        ).pack(pady=(20, 20))
 
         # Content frame
         content_frame = ctk.CTkFrame(main_container, fg_color="transparent")
@@ -41,57 +41,82 @@ class NhanSuForm(ctk.CTkFrame):
         left_frame = ctk.CTkFrame(content_frame, fg_color="transparent")
         left_frame.pack(side="left", fill="both", expand=True)
 
-        fields = [
+        # CTkTabview for Tabbed Layout
+        self.tabview = ctk.CTkTabview(left_frame, corner_radius=12)
+        self.tabview.pack(fill="both", expand=True)
+        
+        self.tabview.add("Thông tin cơ bản")
+        self.tabview.add("Tiến trình Tu trì")
+        
+        tab_basic = self.tabview.tab("Thông tin cơ bản")
+        tab_progress = self.tabview.tab("Tiến trình Tu trì")
+
+        # Define fields per tab
+        basic_fields = [
             ("Tên Thánh:", "ten_thanh", "VD: Gioan Baotixita"),
             ("Họ và Tên:", "ten", "VD: Nguyễn Văn A"),
             ("Ngày sinh:", "ngay_sinh", "DD-MM-YYYY"),
-            ("Ngày thỉnh sinh:", "ngay_thinh_sinh", "DD-MM-YYYY"),
-            ("Khấn tạm:", "khan_tam", "DD-MM-YYYY"),
-            ("Khấn trọn:", "khan_tron", "DD-MM-YYYY"),
             ("Chức vụ:", "chuc_vu", None)
         ]
 
-        date_fields_list = ["ngay_sinh", "ngay_thinh_sinh", "khan_tam", "khan_tron"]
+        progress_fields = [
+            ("Ngày thỉnh sinh:", "ngay_thinh_sinh", "DD-MM-YYYY"),
+            ("Ngày tập sinh:", "ngay_tap_sinh", "DD-MM-YYYY"),
+            ("Khấn tạm:", "ngay_khan_tam", "DD-MM-YYYY"),
+            ("Khấn trọng:", "ngay_khan_trong", "DD-MM-YYYY"),
+            ("Ngày chức năm:", "ngay_chuc_nam", "DD-MM-YYYY"),
+            ("Ngày phó tế:", "ngay_pho_te", "DD-MM-YYYY"),
+            ("Ngày linh mục:", "ngay_linh_muc", "DD-MM-YYYY")
+        ]
 
-        for i, (label, key, placeholder) in enumerate(fields):
-            row_frame = ctk.CTkFrame(left_frame, fg_color="transparent")
-            row_frame.pack(fill="x", pady=8)
+        # Create fields helper
+        def create_fields(fields_list, container):
+            date_fields_list = ["ngay_sinh", "ngay_thinh_sinh", "ngay_tap_sinh", 
+                                "ngay_khan_tam", "ngay_khan_trong", "ngay_chuc_nam", 
+                                "ngay_pho_te", "ngay_linh_muc"]
+            
+            for label, key, placeholder in fields_list:
+                row_frame = ctk.CTkFrame(container, fg_color="transparent")
+                row_frame.pack(fill="x", pady=6)
 
-            ctk.CTkLabel(
-                row_frame,
-                text=label,
-                font=("Segoe UI", 12),
-                text_color=COLORS["secondary"],
-                width=120
-            ).pack(side="left")
-
-            if key == "chuc_vu":
-                ent = ctk.CTkOptionMenu(
+                ctk.CTkLabel(
                     row_frame,
-                    values=CHUC_VU_LIST,
+                    text=label,
                     font=("Segoe UI", 12),
-                    dropdown_font=("Segoe UI", 11),
-                    width=280,
-                    height=35,
-                    corner_radius=8
-                )
-                ent.pack(side="left", padx=(10, 0))
-                self.entries[label] = ent
-            elif key in date_fields_list:
-                # Date picker widget
-                ent = self.create_date_picker(row_frame, label)
-            else:
-                ent = ctk.CTkEntry(
-                    row_frame,
-                    placeholder_text=placeholder or "",
-                    font=("Segoe UI", 12),
-                    width=280,
-                    height=35,
-                    corner_radius=8,
-                    border_color="#e0e0e0"
-                )
-                ent.pack(side="left", padx=(10, 0))
-                self.entries[label] = ent
+                    text_color=COLORS["secondary"],
+                    width=120,
+                    anchor="w"
+                ).pack(side="left")
+
+                if key == "chuc_vu":
+                    ent = ctk.CTkOptionMenu(
+                        row_frame,
+                        values=CHUC_VU_LIST,
+                        font=("Segoe UI", 12),
+                        dropdown_font=("Segoe UI", 11),
+                        width=280,
+                        height=32,
+                        corner_radius=8
+                    )
+                    ent.pack(side="left", padx=(10, 0))
+                    self.entries[label] = ent
+                elif key in date_fields_list:
+                    ent = self.create_date_picker(row_frame, label)
+                else:
+                    ent = ctk.CTkEntry(
+                        row_frame,
+                        placeholder_text=placeholder or "",
+                        font=("Segoe UI", 12),
+                        width=280,
+                        height=32,
+                        corner_radius=8,
+                        border_color="#e0e0e0"
+                    )
+                    ent.pack(side="left", padx=(10, 0))
+                    self.entries[label] = ent
+
+        create_fields(basic_fields, tab_basic)
+        create_fields(progress_fields, tab_progress)
 
         # Right: Image
         right_frame = ctk.CTkFrame(content_frame, fg_color="#f5f6fa", width=200, corner_radius=12)
@@ -135,7 +160,7 @@ class NhanSuForm(ctk.CTkFrame):
             corner_radius=10,
             fg_color=btn_color,
             hover_color=COLORS["primary"]
-        ).pack(pady=(30, 20))
+        ).pack(pady=(20, 20))
 
     def pick_image(self):
         path = filedialog.askopenfilename(
@@ -157,13 +182,18 @@ class NhanSuForm(ctk.CTkFrame):
         date_fields = {
             "Ngày sinh:": ns.ngay_sinh,
             "Ngày thỉnh sinh:": ns.ngay_thinh_sinh,
-            "Khấn tạm:": ns.khan_tam,
-            "Khấn trọn:": ns.khan_tron
+            "Ngày tập sinh:": ns.ngay_tap_sinh,
+            "Khấn tạm:": ns.ngay_khan_tam,
+            "Khấn trọng:": ns.ngay_khan_trong,
+            "Ngày chức năm:": ns.ngay_chuc_nam,
+            "Ngày phó tế:": ns.ngay_pho_te,
+            "Ngày linh mục:": ns.ngay_linh_muc
         }
 
         for label, value in date_fields.items():
-            if value:
-                self.entries[label].insert(0, value)
+            if value and label in self.entries:
+                self.entries[label].delete(0, "end")
+                self.entries[label].insert(0, format_date_from_db(value))
 
         if ns.hinh_anh:
             path = os.path.join(get_resource_path("assets/images"), ns.hinh_anh)

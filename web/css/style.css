@@ -5,10 +5,10 @@
 
 /* ─── DESIGN TOKENS ─── */
 :root {
-  /* Brand Colors (Indigo & Clergy Gold accents) */
-  --ap-primary: #4f46e5;       /* Indigo 600 */
-  --ap-primary-hover: #4338ca; /* Indigo 700 */
-  --ap-primary-light: #e0e7ff; /* Indigo 100 */
+  /* Brand Colors (Blue Navy #203354 Theme) */
+  --ap-primary: #203354;       /* Blue Navy Primary */
+  --ap-primary-hover: #2d4673; /* Blue Navy Hover */
+  --ap-primary-light: #e8effa; /* Blue Navy Light Highlight */
   
   /* Neutral Colors */
   --ap-white: #ffffff;
@@ -143,7 +143,7 @@ p { color: var(--ap-gray-600); }
 .brand-icon-wrapper {
   width: 32px;
   height: 32px;
-  background: linear-gradient(135deg, var(--ap-primary) 0%, #6366f1 100%);
+  background: linear-gradient(135deg, var(--ap-primary) 0%, #23395d 100%);
   border-radius: var(--ap-radius);
   display: flex;
   align-items: center;
@@ -382,7 +382,7 @@ p { color: var(--ap-gray-600); }
 
 /* ─── WELCOME BANNER ─── */
 .ap-welcome-banner {
-  background: linear-gradient(135deg, var(--ap-primary) 0%, #6366f1 100%);
+  background: linear-gradient(135deg, var(--ap-primary) 0%, #23395d 100%);
   color: var(--ap-white);
   padding: var(--ap-space-xl);
   border-radius: var(--ap-radius-lg);
@@ -691,7 +691,7 @@ p { color: var(--ap-gray-600); }
 .ap-tag-primary {
   background-color: var(--ap-primary-light);
   color: var(--ap-primary-hover);
-  border-color: rgba(79, 70, 229, 0.2);
+  border-color: rgba(32, 51, 84, 0.2);
 }
 
 .ap-tag-success {
@@ -745,9 +745,9 @@ p { color: var(--ap-gray-600); }
   border: 1px solid #bae6fd;
 }
 .ap-tag-tapsinh {
-  background-color: #f3e8ff;
-  color: #6b21a8;
-  border: 1px solid #e9d5ff;
+  background-color: #e8effa;
+  color: #152238;
+  border: 1px solid #cddbf0;
 }
 
 /* ─── FORM SYSTEM ─── */
@@ -1228,7 +1228,7 @@ p { color: var(--ap-gray-600); }
   width: 90px;
   height: 90px;
   border-radius: var(--ap-radius-full);
-  background: linear-gradient(135deg, var(--ap-primary) 0%, #6366f1 100%);
+  background: linear-gradient(135deg, var(--ap-primary) 0%, #23395d 100%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1329,8 +1329,8 @@ p { color: var(--ap-gray-600); }
 }
 
 .action-icon-wrapper.purple {
-  background-color: #f3e8ff;
-  color: #7c3aed;
+  background-color: var(--ap-primary-light);
+  color: var(--ap-primary);
 }
 
 .action-content {
@@ -1385,7 +1385,7 @@ p { color: var(--ap-gray-600); }
 }
 
 .dark-theme .action-icon-wrapper.purple {
-  background-color: rgba(124, 58, 237, 0.15);
+  background-color: rgba(232, 239, 250, 0.15);
 }
 
 @media (max-width: 992px) {

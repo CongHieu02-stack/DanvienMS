@@ -50,8 +50,14 @@ def get_nhan_su_list(search=""):
                 "chuc_vu": ns.chuc_vu,
                 "ngay_sinh": format_date_from_db(ns.ngay_sinh),
                 "ngay_thinh_sinh": format_date_from_db(ns.ngay_thinh_sinh),
-                "khan_tam": format_date_from_db(ns.khan_tam),
-                "khan_tron": format_date_from_db(ns.khan_tron),
+                "ngay_tap_sinh": format_date_from_db(ns.ngay_tap_sinh),
+                "ngay_khan_tam": format_date_from_db(ns.ngay_khan_tam),
+                "ngay_khan_trong": format_date_from_db(ns.ngay_khan_trong),
+                "ngay_chuc_nam": format_date_from_db(ns.ngay_chuc_nam),
+                "ngay_pho_te": format_date_from_db(ns.ngay_pho_te),
+                "ngay_linh_muc": format_date_from_db(ns.ngay_linh_muc),
+                "khan_tam": format_date_from_db(ns.ngay_khan_tam),
+                "khan_tron": format_date_from_db(ns.ngay_khan_trong),
                 "hinh_anh": ns.hinh_anh,
                 "hinh_anh_base64": img_base64
             })
@@ -73,8 +79,14 @@ def add_nhan_su(data):
             ten=data.get("ten", ""),
             ngay_sinh=format_date_to_db(data.get("ngay_sinh")),
             ngay_thinh_sinh=format_date_to_db(data.get("ngay_thinh_sinh")),
-            khan_tam=format_date_to_db(data.get("khan_tam")),
-            khan_tron=format_date_to_db(data.get("khan_tron")),
+            ngay_tap_sinh=format_date_to_db(data.get("ngay_tap_sinh")),
+            ngay_khan_tam=format_date_to_db(data.get("ngay_khan_tam")),
+            ngay_khan_trong=format_date_to_db(data.get("ngay_khan_trong")),
+            ngay_chuc_nam=format_date_to_db(data.get("ngay_chuc_nam")),
+            ngay_pho_te=format_date_to_db(data.get("ngay_pho_te")),
+            ngay_linh_muc=format_date_to_db(data.get("ngay_linh_muc")),
+            khan_tam=format_date_to_db(data.get("ngay_khan_tam") or data.get("khan_tam")),
+            khan_tron=format_date_to_db(data.get("ngay_khan_trong") or data.get("khan_tron")),
             chuc_vu=data.get("chuc_vu", "")
         )
 
@@ -105,9 +117,17 @@ def update_nhan_su(ns_id, data):
         ns.ten = data.get("ten", ns.ten)
         ns.chuc_vu = data.get("chuc_vu", ns.chuc_vu)
         ns.ngay_sinh = format_date_to_db(data.get("ngay_sinh")) or ns.ngay_sinh
-        ns.ngay_thinh_sinh = format_date_to_db(data.get("ngay_thinh_sinh")) or ns.ngay_thinh_sinh
-        ns.khan_tam = format_date_to_db(data.get("khan_tam")) or ns.khan_tam
-        ns.khan_tron = format_date_to_db(data.get("khan_tron")) or ns.khan_tron
+        ns.ngay_thinh_sinh = format_date_to_db(data.get("ngay_thinh_sinh"))
+        ns.ngay_tap_sinh = format_date_to_db(data.get("ngay_tap_sinh"))
+        ns.ngay_khan_tam = format_date_to_db(data.get("ngay_khan_tam"))
+        ns.ngay_khan_trong = format_date_to_db(data.get("ngay_khan_trong"))
+        ns.ngay_chuc_nam = format_date_to_db(data.get("ngay_chuc_nam"))
+        ns.ngay_pho_te = format_date_to_db(data.get("ngay_pho_te"))
+        ns.ngay_linh_muc = format_date_to_db(data.get("ngay_linh_muc"))
+        
+        # Legacy mappings
+        ns.khan_tam = ns.ngay_khan_tam
+        ns.khan_tron = ns.ngay_khan_trong
 
         temp_img = data.get("temp_img_path")
         usecase.update_nhan_su(ns, temp_img)

@@ -23,6 +23,13 @@ DB_PATH = os.path.join(DATA_DIR, "danvien.db")
 
 CHUC_VU_LIST = ["Linh mục", "Đan sĩ", "Viện phó", "Viện phụ", "Thỉnh sinh", "Tập sinh"]
 
+COLORS = {
+    "primary": "#203354",      # Navy chủ đạo (sáng hơn để tránh nhầm với màu đen)
+    "secondary": "#2d4673",    # Navy trung bình (hover/phụ)
+    "accent": "#23395d",       # Navy sáng
+    "danger": "#ef4444"        # Màu đỏ cảnh báo/xóa
+}
+
 # App Info
 APP_NAME = "An Phước MS"
 APP_VERSION = "2.0.0"

@@ -33,7 +33,13 @@ class SQLiteNhanSuRepository:
                 chuc_vu TEXT DEFAULT '',
                 hinh_anh TEXT DEFAULT 'default.png',
                 ngay_cap_nhat_anh DATETIME,
-                note TEXT DEFAULT ''
+                note TEXT DEFAULT '',
+                ngay_tap_sinh DATE,
+                ngay_khan_tam DATE,
+                ngay_khan_trong DATE,
+                ngay_chuc_nam DATE,
+                ngay_pho_te DATE,
+                ngay_linh_muc DATE
             )
         """)
         conn.commit()
@@ -47,10 +53,13 @@ class SQLiteNhanSuRepository:
     def add(self, ns: NhanSu):
         conn = self.get_connection()
         cursor = conn.cursor()
-        query = """INSERT INTO nhansu (ten_thanh, ho, ten, ngay_sinh, ngay_thinh_sinh, khan_tam, khan_tron, chuc_vu, hinh_anh, ngay_cap_nhat_anh)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"""
+        query = """INSERT INTO nhansu (ten_thanh, ho, ten, ngay_sinh, ngay_thinh_sinh, khan_tam, khan_tron, 
+                                      chuc_vu, hinh_anh, ngay_cap_nhat_anh, note, ngay_tap_sinh, 
+                                      ngay_khan_tam, ngay_khan_trong, ngay_chuc_nam, ngay_pho_te, ngay_linh_muc)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"""
         values = (ns.ten_thanh, ns.ho, ns.ten, ns.ngay_sinh, ns.ngay_thinh_sinh,
-                  ns.khan_tam, ns.khan_tron, ns.chuc_vu, ns.hinh_anh, ns.ngay_cap_nhat_anh)
+                  ns.khan_tam, ns.khan_tron, ns.chuc_vu, ns.hinh_anh, ns.ngay_cap_nhat_anh, ns.note,
+                  ns.ngay_tap_sinh, ns.ngay_khan_tam, ns.ngay_khan_trong, ns.ngay_chuc_nam, ns.ngay_pho_te, ns.ngay_linh_muc)
         cursor.execute(query, values)
         conn.commit()
         cursor.close()
@@ -74,11 +83,13 @@ class SQLiteNhanSuRepository:
         cursor = conn.cursor()
         query = """UPDATE nhansu 
                    SET ten_thanh=?, ho=?, ten=?, ngay_sinh=?, ngay_thinh_sinh=?, khan_tam=?, khan_tron=?, 
-                       chuc_vu=?, hinh_anh=?, ngay_cap_nhat_anh=? 
+                       chuc_vu=?, hinh_anh=?, ngay_cap_nhat_anh=?, note=?, ngay_tap_sinh=?, 
+                       ngay_khan_tam=?, ngay_khan_trong=?, ngay_chuc_nam=?, ngay_pho_te=?, ngay_linh_muc=? 
                    WHERE id = ?"""
         values = (ns.ten_thanh, ns.ho, ns.ten, ns.ngay_sinh, ns.ngay_thinh_sinh,
                   ns.khan_tam, ns.khan_tron, ns.chuc_vu, ns.hinh_anh,
-                  ns.ngay_cap_nhat_anh, ns.id)
+                  ns.ngay_cap_nhat_anh, ns.note, ns.ngay_tap_sinh, ns.ngay_khan_tam,
+                  ns.ngay_khan_trong, ns.ngay_chuc_nam, ns.ngay_pho_te, ns.ngay_linh_muc, ns.id)
         cursor.execute(query, values)
         conn.commit()
         cursor.close()

@@ -48,8 +48,12 @@ createApp({
             chuc_vu: '',
             ngay_sinh: '',
             ngay_thinh_sinh: '',
-            khan_tam: '',
-            khan_tron: ''
+            ngay_tap_sinh: '',
+            ngay_khan_tam: '',
+            ngay_khan_trong: '',
+            ngay_chuc_nam: '',
+            ngay_pho_te: '',
+            ngay_linh_muc: ''
         });
 
         // ==================== COMPUTED ====================
@@ -257,8 +261,12 @@ createApp({
                 chuc_vu: ns.chuc_vu,
                 ngay_sinh: ns.ngay_sinh,
                 ngay_thinh_sinh: ns.ngay_thinh_sinh,
-                khan_tam: ns.khan_tam,
-                khan_tron: ns.khan_tron,
+                ngay_tap_sinh: ns.ngay_tap_sinh,
+                ngay_khan_tam: ns.ngay_khan_tam,
+                ngay_khan_trong: ns.ngay_khan_trong,
+                ngay_chuc_nam: ns.ngay_chuc_nam,
+                ngay_pho_te: ns.ngay_pho_te,
+                ngay_linh_muc: ns.ngay_linh_muc,
                 temp_img_path: ns.hinh_anh
             };
             imagePreview.value = ns.hinh_anh_base64 || '';
@@ -329,12 +337,28 @@ createApp({
                             <div class="value">${ns.ngay_thinh_sinh || '—'}</div>
                         </div>
                         <div class="info-item">
+                            <div class="label">Ngày Tập Sinh</div>
+                            <div class="value">${ns.ngay_tap_sinh || '—'}</div>
+                        </div>
+                        <div class="info-item">
                             <div class="label">Ngày Khấn Tạm</div>
-                            <div class="value">${ns.khan_tam || '—'}</div>
+                            <div class="value">${ns.ngay_khan_tam || '—'}</div>
                         </div>
                         <div class="info-item">
                             <div class="label">Ngày Khấn Trọn</div>
-                            <div class="value">${ns.khan_tron || '—'}</div>
+                            <div class="value">${ns.ngay_khan_trong || '—'}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="label">Ngày Chức Năm</div>
+                            <div class="value">${ns.ngay_chuc_nam || '—'}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="label">Ngày Phó Tế</div>
+                            <div class="value">${ns.ngay_pho_te || '—'}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="label">Ngày Linh Mục</div>
+                            <div class="value">${ns.ngay_linh_muc || '—'}</div>
                         </div>
                     </div>
                     <div class="footer">
@@ -390,23 +414,39 @@ createApp({
         const validateDateLogic = () => {
             const ngaySinh = parseDateDMY(formData.value.ngay_sinh);
             const ngayThinhSinh = parseDateDMY(formData.value.ngay_thinh_sinh);
-            const khanTam = parseDateDMY(formData.value.khan_tam);
-            const khanTron = parseDateDMY(formData.value.khan_tron);
+            const ngayTapSinh = parseDateDMY(formData.value.ngay_tap_sinh);
+            const ngayKhanTam = parseDateDMY(formData.value.ngay_khan_tam);
+            const ngayKhanTrong = parseDateDMY(formData.value.ngay_khan_trong);
+            const ngayChucNam = parseDateDMY(formData.value.ngay_chuc_nam);
+            const ngayPhoTe = parseDateDMY(formData.value.ngay_pho_te);
+            const ngayLinhMuc = parseDateDMY(formData.value.ngay_linh_muc);
 
             if (ngayThinhSinh && ngaySinh && ngayThinhSinh <= ngaySinh) {
                 alert('Ngày thỉnh sinh phải sau ngày sinh!');
                 return false;
             }
-            if (khanTam && ngayThinhSinh && khanTam <= ngayThinhSinh) {
-                alert('Ngày khấn tạm phải sau ngày thỉnh sinh!');
+            if (ngayTapSinh && ngayThinhSinh && ngayTapSinh <= ngayThinhSinh) {
+                alert('Ngày tập sinh phải sau ngày thỉnh sinh!');
                 return false;
             }
-            if (khanTron && khanTam && khanTron <= khanTam) {
+            if (ngayKhanTam && ngayTapSinh && ngayKhanTam <= ngayTapSinh) {
+                alert('Ngày khấn tạm phải sau ngày tập sinh!');
+                return false;
+            }
+            if (ngayKhanTrong && ngayKhanTam && ngayKhanTrong <= ngayKhanTam) {
                 alert('Ngày khấn trọn phải sau ngày khấn tạm!');
                 return false;
             }
-            if (khanTron && !khanTam) {
-                alert('Phải có ngày khấn tạm trước khi khấn trọn!');
+            if (ngayChucNam && ngayKhanTrong && ngayChucNam <= ngayKhanTrong) {
+                alert('Ngày chức năm phải sau ngày khấn trọn!');
+                return false;
+            }
+            if (ngayPhoTe && ngayChucNam && ngayPhoTe <= ngayChucNam) {
+                alert('Ngày phó tế phải sau ngày chức năm!');
+                return false;
+            }
+            if (ngayLinhMuc && ngayPhoTe && ngayLinhMuc <= ngayPhoTe) {
+                alert('Ngày linh mục phải sau ngày phó tế!');
                 return false;
             }
             return true;
@@ -446,8 +486,12 @@ createApp({
                 chuc_vu: '',
                 ngay_sinh: '',
                 ngay_thinh_sinh: '',
-                khan_tam: '',
-                khan_tron: ''
+                ngay_tap_sinh: '',
+                ngay_khan_tam: '',
+                ngay_khan_trong: '',
+                ngay_chuc_nam: '',
+                ngay_pho_te: '',
+                ngay_linh_muc: ''
             };
             // Reset ảnh preview và base64
             imagePreview.value = '';

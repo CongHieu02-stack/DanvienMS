@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>An Phước MS - Quản lý Nhân sự Đan Viện</title>
+    <link rel="shortcut icon" type="image/x-icon" href="favicon.ico">
     <!-- CSS Design System (Offline 100%) -->
     <link rel="stylesheet" href="libs/inter-font.css">
     <link rel="stylesheet" href="css/style.css">
@@ -18,10 +19,8 @@
         <aside class="ap-sidebar" :class="{'collapsed': sidebarCollapsed}">
             <!-- Dropdown Header -->
             <div class="ap-sidebar-header" style="padding: 16px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid transparent; margin-bottom: 8px;">
-                <div class="brand-icon-wrapper" style="width: 36px; height: 36px; background-color: var(--ap-primary); border-radius: var(--ap-radius-md); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="20" height="20" style="color: white;">
-                        <path d="M11 2h2v7h5v2h-5v11h-2v-11H6V9h5V2z"/>
-                    </svg>
+                <div class="brand-icon-wrapper" style="width: 36px; height: 36px; background-color: var(--ap-primary-light); border-radius: var(--ap-radius-md); display: flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden;">
+                    <img src="assets/logo.png" style="width: 100%; height: 100%; object-fit: cover;" alt="Logo">
                 </div>
                 <div class="brand-info" v-show="!sidebarCollapsed" style="flex: 1; overflow: hidden; display: flex; flex-direction: column;">
                     <span class="brand-name" style="font-weight: 600; color: var(--ap-gray-900); font-size: 0.95rem; line-height: 1.2;">Đan Viện An Phước</span>
@@ -195,7 +194,7 @@
                                             </div>
 
                                             <div @click="currentView = 'reminders'" class="ap-card action-card" style="display: flex; align-items: center; gap: 1rem; padding: 1.25rem; background: var(--ap-white); border: 1px solid var(--ap-gray-200); border-radius: 12px; transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1); cursor: pointer; text-decoration: none;">
-                                                <div class="action-icon-wrapper purple" style="width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; flex-shrink: 0; background: #f3e8ff; color: #7c3aed;">
+                                                <div class="action-icon-wrapper purple" style="width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; flex-shrink: 0; background: var(--ap-primary-light); color: var(--ap-primary);">
                                                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
                                                 </div>
                                                 <div class="action-content" style="flex: 1; display: flex; flex-direction: column; text-align: left;">
@@ -211,10 +210,8 @@
                                 <!-- Cột phụ bên phải (Profile Card) -->
                                 <div class="side-column" style="display: flex; flex-direction: column; gap: 1.5rem; width: 300px; flex-shrink: 0;">
                                     <div class="ap-card profile-card" style="padding: 1.5rem; background: var(--ap-white); border: 1px solid var(--ap-gray-200); border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); display: flex; flex-direction: column; align-items: center; text-align: center;">
-                                        <div class="profile-avatar" style="width: 96px; height: 96px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background-color: var(--ap-primary-light); color: var(--ap-primary); font-size: 2.5rem; border: 4px solid #fff; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin-bottom: 1rem;">
-                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="48" height="48" style="color: var(--ap-primary);">
-                                                <path d="M11 2h2v7h5v2h-5v11h-2v-11H6V9h5V2z"/>
-                                            </svg>
+                                        <div class="profile-avatar" style="width: 96px; height: 96px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background-color: var(--ap-primary-light); color: var(--ap-primary); font-size: 2.5rem; border: 4px solid #fff; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin-bottom: 1rem; overflow: hidden;">
+                                            <img src="assets/logo.png" style="width: 100%; height: 100%; object-fit: cover;" alt="Ban Quản Trị">
                                         </div>
                                         <h3 class="profile-name" style="font-size: 1.25rem; font-weight: 600; color: var(--ap-gray-900); margin: 0 0 0.25rem 0;">Ban Quản Trị</h3>
                                         
@@ -365,12 +362,34 @@
 
                                     <div class="form-grid-2">
                                         <div class="form-group">
-                                            <label class="form-label">Ngày Tuyên Khấn Tạm</label>
-                                            <input v-model="formData.khan_tam" @input="formData.khan_tam = formatDate($event.target.value)" type="text" placeholder="DD-MM-YYYY" maxlength="10" class="ap-input">
+                                            <label class="form-label">Ngày gia nhập Tập sinh</label>
+                                            <input v-model="formData.ngay_tap_sinh" @input="formData.ngay_tap_sinh = formatDate($event.target.value)" type="text" placeholder="DD-MM-YYYY" maxlength="10" class="ap-input">
                                         </div>
                                         <div class="form-group">
+                                            <label class="form-label">Ngày Tuyên Khấn Tạm</label>
+                                            <input v-model="formData.ngay_khan_tam" @input="formData.ngay_khan_tam = formatDate($event.target.value)" type="text" placeholder="DD-MM-YYYY" maxlength="10" class="ap-input">
+                                        </div>
+                                    </div>
+
+                                    <div class="form-grid-2">
+                                        <div class="form-group">
                                             <label class="form-label">Ngày Tuyên Khấn Trọn</label>
-                                            <input v-model="formData.khan_tron" @input="formData.khan_tron = formatDate($event.target.value)" type="text" placeholder="DD-MM-YYYY" maxlength="10" class="ap-input">
+                                            <input v-model="formData.ngay_khan_trong" @input="formData.ngay_khan_trong = formatDate($event.target.value)" type="text" placeholder="DD-MM-YYYY" maxlength="10" class="ap-input">
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label">Ngày Chức Năm</label>
+                                            <input v-model="formData.ngay_chuc_nam" @input="formData.ngay_chuc_nam = formatDate($event.target.value)" type="text" placeholder="DD-MM-YYYY" maxlength="10" class="ap-input">
+                                        </div>
+                                    </div>
+
+                                    <div class="form-grid-2">
+                                        <div class="form-group">
+                                            <label class="form-label">Ngày Phó Tế</label>
+                                            <input v-model="formData.ngay_pho_te" @input="formData.ngay_pho_te = formatDate($event.target.value)" type="text" placeholder="DD-MM-YYYY" maxlength="10" class="ap-input">
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label">Ngày Linh Mục</label>
+                                            <input v-model="formData.ngay_linh_muc" @input="formData.ngay_linh_muc = formatDate($event.target.value)" type="text" placeholder="DD-MM-YYYY" maxlength="10" class="ap-input">
                                         </div>
                                     </div>
 
@@ -467,12 +486,28 @@
                                 <span class="profile-detail-value">{{ selectedNhanSu.ngay_thinh_sinh || '—' }}</span>
                             </div>
                             <div class="profile-detail-item">
+                                <span class="profile-detail-label">Ngày gia nhập Tập sinh</span>
+                                <span class="profile-detail-value">{{ selectedNhanSu.ngay_tap_sinh || '—' }}</span>
+                            </div>
+                            <div class="profile-detail-item">
                                 <span class="profile-detail-label">Ngày tuyên Khấn Tạm</span>
-                                <span class="profile-detail-value">{{ selectedNhanSu.khan_tam || '—' }}</span>
+                                <span class="profile-detail-value">{{ selectedNhanSu.ngay_khan_tam || '—' }}</span>
                             </div>
                             <div class="profile-detail-item">
                                 <span class="profile-detail-label">Ngày tuyên Khấn Trọn</span>
-                                <span class="profile-detail-value">{{ selectedNhanSu.khan_tron || '—' }}</span>
+                                <span class="profile-detail-value">{{ selectedNhanSu.ngay_khan_trong || '—' }}</span>
+                            </div>
+                            <div class="profile-detail-item">
+                                <span class="profile-detail-label">Ngày Chức Năm</span>
+                                <span class="profile-detail-value">{{ selectedNhanSu.ngay_chuc_nam || '—' }}</span>
+                            </div>
+                            <div class="profile-detail-item">
+                                <span class="profile-detail-label">Ngày Phó Tế</span>
+                                <span class="profile-detail-value">{{ selectedNhanSu.ngay_pho_te || '—' }}</span>
+                            </div>
+                            <div class="profile-detail-item">
+                                <span class="profile-detail-label">Ngày Linh Mục</span>
+                                <span class="profile-detail-value">{{ selectedNhanSu.ngay_linh_muc || '—' }}</span>
                             </div>
                         </div>
                     </div>
