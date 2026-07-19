@@ -10,13 +10,15 @@ def get_app_dir():
         # Đang chạy từ script Python
         return os.path.dirname(os.path.abspath(__file__))
 
-# Thư mục chứa dữ liệu người dùng (SQLite và Ảnh chân dung) persistent
+# Thư mục chứa dữ liệu người dùng (SQLite, Ảnh chân dung, Ảnh văn bản pháp lý) persistent
 DATA_DIR = os.path.join(get_app_dir(), "data")
 IMAGES_DIR = os.path.join(DATA_DIR, "images")
+DOCUMENTS_DIR = os.path.join(DATA_DIR, "documents")
 
 # Tạo các thư mục dữ liệu nếu chưa tồn tại
 os.makedirs(DATA_DIR, exist_ok=True)
 os.makedirs(IMAGES_DIR, exist_ok=True)
+os.makedirs(DOCUMENTS_DIR, exist_ok=True)
 
 # Database SQLite - chạy offline hoàn toàn
 DB_PATH = os.path.join(DATA_DIR, "danvien.db")
